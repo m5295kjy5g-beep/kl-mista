@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Místa KL</title>
+<meta name="theme-color" content="#E8590C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Místa KL">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <div id="banner" class="banner hidden"></div>
+
+  <!-- MAPA -->
+  <section id="view-map" class="view">
+    <div id="map"></div>
+    <button id="btn-locate" class="map-btn" aria-label="Moje poloha">◎</button>
+  </section>
+
+  <!-- SEZNAM -->
+  <section id="view-list" class="view hidden">
+    <div class="list-head">
+      <input id="search" type="search" placeholder="Hledat v poznámkách" autocomplete="off">
+      <div class="seg" id="filter">
+        <button data-f="todo" class="on">Nenavštívené</button>
+        <button data-f="done">Navštívené</button>
+        <button data-f="all">Vše</button>
+      </div>
+      <div id="list-info" class="muted small"></div>
+    </div>
+    <ul id="list" class="list"></ul>
+  </section>
+
+  <!-- ZÁLOHA -->
+  <section id="view-backup" class="view hidden">
+    <div class="pad">
+      <h2>Záloha</h2>
+      <p id="bk-last" class="big"></p>
+      <button id="btn-export" class="btn primary">Vytvořit zálohu (ZIP)</button>
+      <button id="btn-share" class="btn primary hidden">Uložit zálohu…</button>
+      <p id="bk-export-msg" class="muted"></p>
+      <label class="btn">Obnovit ze zálohy (ZIP)
+        <input id="import-file" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden>
+      </label>
+      <p id="bk-import-msg" class="muted"></p>
+      <h3>Úložiště</h3>
+      <p id="bk-storage"></p>
+      <p id="bk-persist" class="muted"></p>
+      <p class="muted small">ZIP obsahuje data (data.json), fotky (JPEG) a soubor mista.kml pro Google My Maps / Google Earth. Verze aplikace: <span id="ver"></span></p>
+    </div>
+  </section>
+
+  <!-- DETAIL -->
+  <section id="view-detail" class="view sheet hidden">
+    <div class="sheet-head">
+      <button id="btn-back" class="btn-ghost">‹ Zpět</button>
+      <span id="d-title" class="d-title"></span>
+      <span></span>
+    </div>
+    <div class="sheet-body">
+      <div id="d-new" class="new-box hidden">
+        <div class="saved">✓ Uloženo</div>
+        <div id="d-gps" class="gps"></div>
+      </div>
+      <div id="d-photos" class="photos"></div>
+      <label class="btn">+ Přidat fotku
+        <input id="add-photo" type="file" accept="image/*" multiple hidden>
+      </label>
+      <textarea id="d-note" rows="3" placeholder="Poznámka (nepovinná)"></textarea>
+      <div id="d-new-done" class="hidden"><button id="btn-done" class="btn primary">Hotovo</button></div>
+      <button id="d-visited" class="btn visit"></button>
+      <a id="d-nav" class="btn primary" target="_blank" rel="noopener">Navigovat (pěšky)</a>
+      <div id="d-map"></div>
+      <div class="row">
+        <button id="btn-move" class="btn small-btn">Posunout špendlík</button>
+        <button id="btn-here" class="btn small-btn">Použít moji polohu</button>
+      </div>
+      <p id="d-meta" class="muted"></p>
+      <button id="btn-delete" class="btn danger">Smazat bod</button>
+    </div>
+  </section>
+
+  <!-- PROHLÍŽEČ FOTEK -->
+  <div id="viewer" class="viewer hidden"><img id="viewer-img" alt=""><span class="viewer-x">✕</span></div>
+
+  <nav class="tabbar">
+    <button data-go="map" class="tab on"><span class="ti">🗺</span>Mapa</button>
+    <button data-go="list" class="tab"><span class="ti">☰</span>Seznam</button>
+    <label id="btn-add" class="tab add" aria-label="Nový bod">+
+      <input id="cam" type="file" accept="image/*" capture="environment" hidden>
+    </label>
+    <button data-go="backup" class="tab"><span class="ti">⤓</span>Záloha</button>
+  </nav>
+  <div id="busy" class="busy hidden">Ukládám…</div>
+</div>
+<script src="vendor/leaflet.js"></script>
+<script src="vendor/jszip.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
