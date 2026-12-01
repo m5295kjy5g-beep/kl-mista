@@ -1,4 +1,4 @@
-const VERSION = '1.0.1';
+const VERSION = '1.0.2';
 const SHELL = 'shell-' + VERSION;
 const TILES = 'tiles-v1';
 const MAX_TILES = 2500;
@@ -46,7 +46,9 @@ self.addEventListener('fetch', (e) => {
   e.respondWith((async () => {
     const c = await caches.open(SHELL);
     if (req.mode === 'navigate') {
-      return (await c.match('index.html')) || fetch(req);
+      const path = url.pathname.replace(/\/+$/, '');
+      if (path.endsWith('/kl-mista') || path.endsWith('/index.html') || path === '') return (await c.match('index.html')) || fetch(req);
+      return fetch(req);
     }
     return (await c.match(req, { ignoreSearch: true })) || fetch(req);
   })());

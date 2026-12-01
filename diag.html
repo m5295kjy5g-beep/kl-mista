@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnostika polohy</title>
+<style>
+body{font:17px/1.4 -apple-system,sans-serif;margin:0;padding:16px;background:#fff;color:#111}
+@media (prefers-color-scheme:dark){body{background:#111;color:#eee}}
+h1{font-size:22px;margin:0 0 10px} button{width:100%;min-height:56px;font:inherit;font-weight:700;border:0;border-radius:12px;background:#E8590C;color:#fff;margin:10px 0}
+pre{white-space:pre-wrap;word-break:break-word;font:14px/1.35 ui-monospace,Menlo,monospace;background:rgba(127,127,127,.15);padding:10px;border-radius:10px}
+</style></head><body>
+<h1>Diagnostika polohy</h1>
+<button id="go">Spustit test (trvá max. 1 min)</button>
+<pre id="out">Klepni na tlačítko. Až bude hotovo, pošli screenshot celé obrazovky.</pre>
+<script>
+const out = document.getElementById('out');
+const log = (s) => { out.textContent += '\n' + s; };
+const t0 = () => performance.now();
+function once(opts) {
+  return new Promise((res) => {
+    const s = t0();
+    navigator.geolocation.getCurrentPosition(
+      (p) => res(`OK ±${Math.round(p.coords.accuracy)} m za ${Math.round(t0() - s)} ms`),
+      (e) => res(`CHYBA kód ${e.code} (${e.message || '-'}) za ${Math.round(t0() - s)} ms`), opts);
+  });
+}
+function watch(ms) {
+  return new Promise((res) => {
+    const s = t0(); let done = false;
+    const id = navigator.geolocation.watchPosition(
+      (p) => { if (done) return; done = true; navigator.geolocation.clearWatch(id); res(`OK ±${Math.round(p.coords.accuracy)} m za ${Math.round(t0() - s)} ms`); },
+      (e) => { if (done) return; done = true; navigator.geolocation.clearWatch(id); res(`CHYBA kód ${e.code} (${e.message || '-'}) za ${Math.round(t0() - s)} ms`); },
+      { enableHighAccuracy: true, maximumAge: 0 });
+    setTimeout(() => { if (!done) { done = true; navigator.geolocation.clearWatch(id); res('nic za ' + ms + ' ms'); } }, ms);
+  });
+}
+document.getElementById('go').onclick = async () => {
+  out.textContent = 'diag v3 · ' + new Date().toLocaleString('cs-CZ');
+  log('secure: ' + isSecureContext + ' · z plochy: ' + !!navigator.standalone);
+  log('geolocation API: ' + ('geolocation' in navigator));
+  log('UA: ' + navigator.userAgent);
+  try { const p = await navigator.permissions.query({ name: 'geolocation' }); log('oprávnění: ' + p.state); } catch (e) { log('oprávnění: nelze zjistit (' + e.message + ')'); }
+  log('A přesně: ' + await once({ enableHighAccuracy: true, maximumAge: 0, timeout: 20000 }));
+  log('B přibližně: ' + await once({ enableHighAccuracy: false, maximumAge: Infinity, timeout: 15000 }));
+  log('C sledování: ' + await watch(20000));
+  try { const p = await navigator.permissions.query({ name: 'geolocation' }); log('oprávnění po testu: ' + p.state); } catch (e) {}
+  log('HOTOVO');
+};
+</script></body></html>
