@@ -54,7 +54,13 @@ textarea{resize:vertical;margin:10px 0}
 .seg button{flex:1;min-height:46px;border:0;background:transparent;color:var(--fg);font:inherit;font-size:16px;font-weight:600}
 .seg button.on{background:var(--accent);color:#fff}
 .list{list-style:none;margin:0;padding:0}
-.list li{display:flex;gap:12px;padding:10px 12px;border-bottom:1px solid var(--line);align-items:center;min-height:92px}
+.list li{border-bottom:1px solid var(--line)}
+.list li.sw{position:relative;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.sw-fg{position:relative;display:flex;gap:12px;padding:10px 12px;align-items:center;min-height:92px;background:var(--bg)}
+.sw-bg{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center;padding:0 20px;font-weight:800;color:#fff;font-size:18px;background:var(--line)}
+.sw-bg span{opacity:0} li.dir-r .sw-bg{background:var(--done)} li.dir-l .sw-bg{background:var(--danger)}
+li.dir-r .sw-l, li.dir-l .sw-r{opacity:.6} li.arm .sw-l, li.arm .sw-r{opacity:1}
+.list-tip{padding:10px 12px}
 .list img,.list .noimg{width:76px;height:76px;border-radius:10px;object-fit:cover;flex:none;background:var(--card)}
 .list .t{flex:1;min-width:0}
 .list .dist{font-weight:800;font-size:20px}

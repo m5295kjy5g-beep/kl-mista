@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.0.4';
+const VERSION = '1.0.5';
 const KL = [3.1478, 101.6953];
 const MAX_SIDE = 1600, THUMB_SIDE = 320, ACC_WARN = 30, BACKUP_DAYS = 7;
 const $ = (s) => document.querySelector(s);
@@ -229,13 +229,15 @@ async function renderList(refreshPos) {
   ul.innerHTML = rows.length ? '' : `<li class="empty">${pts.length ? 'Nic neodpovídá filtru.' : 'Zatím žádná místa. Přidej první tlačítkem +.'}</li>`;
   for (const p of rows) {
     const li = document.createElement('li');
-    li.innerHTML = `<div class="noimg"></div><div class="t">
+    li.className = 'sw';
+    li.innerHTML = `<div class="sw-bg"><span class="sw-l">${p.visited ? '↺ Nenavštíveno' : '✓ Navštíveno'}</span><span class="sw-r">🗑 Smazat</span></div>
+      <div class="sw-fg"><div class="noimg"></div><div class="t">
       <div class="dist"><span class="dot ${p.visited ? 'done' : 'todo'}"></span>${myPos && hasPos(p) ? fmtDist(p._d) : (hasPos(p) ? '' : 'bez polohy')}</div>
       <div class="note">${esc(p.note) || '<span class="muted">bez poznámky</span>'}</div>
-      <div class="muted small">${fmtDate(p.createdAt)}</div></div>`;
-    li.onclick = () => go('p/' + p.id);
+      <div class="muted small">${fmtDate(p.createdAt)}</div></div></div>`;
+    attachSwipe(li, p);
     ul.appendChild(li);
-    firstThumb(p).then((u) => { if (u) li.firstElementChild.outerHTML = `<img src="${u}" alt="">`; });
+    firstThumb(p).then((u) => { const n = li.querySelector('.noimg'); if (u && n) n.outerHTML = `<img src="${u}" alt="">`; });
   }
   if (refreshPos && listPosReq) {
     const req = listPosReq; listPosReq = null;
@@ -243,6 +245,46 @@ async function renderList(refreshPos) {
     if (p) { myPos = p; myPosAt = Date.now(); if (route().name === 'list') renderList(false); }
     else if (!myPos) $('#list-info').textContent = 'Poloha nedostupná – řazeno od nejnovějších. ' + geoErrText(lastPosErr);
   } else if (!myPos) $('#list-info').textContent = 'Klepni na „Seznam“ dole pro seřazení podle vzdálenosti';
+}
+// swipe v seznamu: doprava = navštíveno (přepnout), doleva = smazat (s potvrzením)
+const SW_TRIG = 90;
+function attachSwipe(li, p) {
+  const fg = li.querySelector('.sw-fg');
+  let x0 = 0, y0 = 0, dx = 0, mode = null, id = null;
+  const reset = (anim = true) => { fg.style.transition = anim ? 'transform .2s' : ''; fg.style.transform = ''; li.classList.remove('dir-l', 'dir-r', 'arm'); };
+  li.addEventListener('pointerdown', (e) => { id = e.pointerId; x0 = e.clientX; y0 = e.clientY; dx = 0; mode = null; fg.style.transition = ''; });
+  li.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== id) return;
+    const mx = e.clientX - x0, my = e.clientY - y0;
+    if (!mode) { if (Math.abs(mx) > 10 && Math.abs(mx) > Math.abs(my) * 1.3) { mode = 'h'; try { li.setPointerCapture(id); } catch (x) {} } else if (Math.abs(my) > 10) mode = 'v'; }
+    if (mode !== 'h') return;
+    dx = mx;
+    fg.style.transform = `translateX(${dx}px)`;
+    li.classList.toggle('dir-r', dx > 0); li.classList.toggle('dir-l', dx < 0);
+    li.classList.toggle('arm', Math.abs(dx) > SW_TRIG);
+  });
+  const end = async (e) => {
+    if (e.pointerId !== id) return;
+    id = null;
+    if (mode !== 'h') { if (!mode && e.type === 'pointerup') go('p/' + p.id); reset(false); return; }
+    const d = dx; mode = null;
+    if (d > SW_TRIG) {
+      reset();
+      p.visited = !p.visited; p.visitedAt = p.visited ? Date.now() : null;
+      await putPoint(p); renderMap(); renderList(false);
+    } else if (d < -SW_TRIG) {
+      fg.style.transform = 'translateX(-40%)';
+      const ok = confirm('Smazat tento bod i s fotkami? Nejde to vrátit.');
+      reset();
+      if (ok) {
+        const ids = p.photoIds || [];
+        await tx(['points', 'photos'], 'readwrite', (t) => { t.objectStore('points').delete(p.id); ids.forEach((i) => t.objectStore('photos').delete(i)); });
+        renderMap(); renderList(false);
+      }
+    } else reset();
+  };
+  li.addEventListener('pointerup', end);
+  li.addEventListener('pointercancel', (e) => { if (e.pointerId === id) { id = null; mode = null; reset(); } });
 }
 // iOS 26: o polohu žádat jen přímo při klepnutí (user gesture), jinak ji aplikace z plochy může odmítnout bez dotazu
 let listPosReq = null;
