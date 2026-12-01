@@ -1,12 +1,12 @@
 :root{
-  --bg:#ffffff; --fg:#111111; --muted:#555555; --card:#f2f2f2; --line:#d0d0d0;
-  --accent:#E8590C; --todo:#E8590C; --done:#2B8A3E; --danger:#C92A2A; --warn-bg:#FFF3BF; --warn-fg:#5C3D00;
+  --bg:#ffffff; --fg:#141216; --muted:#57525e; --card:#F1EEF5; --line:#D4CFDA;
+  --accent:#7A3DB8; --todo:#7A3DB8; --done:#2B8A3E; --danger:#C92A2A; --warn-bg:#FFF3BF; --warn-fg:#5C3D00;
   --tab-h:76px;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark){
-  :root{ --bg:#0f0f0f; --fg:#f5f5f5; --muted:#b0b0b0; --card:#1e1e1e; --line:#3a3a3a;
-    --todo:#FF7A33; --done:#40C057; --warn-bg:#4a3b00; --warn-fg:#FFE58A; }
+  :root{ --bg:#141216; --fg:#f5f3f8; --muted:#b4aebd; --card:#221F27; --line:#3d3845; --accent:#8B52D1;
+    --todo:#A574E6; --done:#40C057; --warn-bg:#4a3b00; --warn-fg:#FFE58A; }
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);
@@ -102,8 +102,8 @@ li.dir-r .sw-l, li.dir-l .sw-r{opacity:.6} li.arm .sw-l, li.arm .sw-r{opacity:1}
 .sheet-body.isnew #d-new{order:-3} .sheet-body.isnew #d-map{order:-2;height:260px}
 
 /* ---------- glass (jen prvky nad mapou) ---------- */
-:root{--tab-h:88px;--glass:rgba(255,255,255,.58);--glass-line:rgba(255,255,255,.75);--glass-shadow:0 8px 28px rgba(0,0,0,.22)}
-@media (prefers-color-scheme: dark){:root{--glass:rgba(28,28,30,.58);--glass-line:rgba(255,255,255,.16)}}
+:root{--tab-h:88px;--glass:rgba(246,241,252,.60);--glass-line:rgba(255,255,255,.75);--glass-shadow:0 8px 28px rgba(0,0,0,.22)}
+@media (prefers-color-scheme: dark){:root{--glass:rgba(40,34,50,.60);--glass-line:rgba(255,255,255,.16)}}
 .glass{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);
   border:1px solid var(--glass-line);box-shadow:var(--glass-shadow)}
 .tabbar{left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));height:72px;padding-bottom:0;border-radius:30px;
@@ -111,7 +111,7 @@ li.dir-r .sw-l, li.dir-l .sw-r{opacity:.6} li.arm .sw-l, li.arm .sw-r{opacity:1}
   border:1px solid var(--glass-line);box-shadow:var(--glass-shadow);border-top:1px solid var(--glass-line)}
 .tab{color:var(--fg);font-weight:700}
 .tab.on{color:var(--accent)}
-.tab.add{margin:6px;border-radius:24px;font-size:50px;box-shadow:0 4px 14px rgba(232,89,12,.45)}
+.tab.add{margin:6px;border-radius:24px;font-size:50px;box-shadow:0 4px 14px rgba(122,61,184,.45)}
 #view-map{bottom:0}
 .leaflet-bottom{bottom:calc(var(--tab-h) + env(safe-area-inset-bottom))}
 .map-btn{bottom:calc(var(--tab-h) + 14px + env(safe-area-inset-bottom));background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(180%);
