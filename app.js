@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.0.3';
+const VERSION = '1.0.4';
 const KL = [3.1478, 101.6953];
 const MAX_SIDE = 1600, THUMB_SIDE = 320, ACC_WARN = 30, BACKUP_DAYS = 7;
 const $ = (s) => document.querySelector(s);
@@ -237,12 +237,15 @@ async function renderList(refreshPos) {
     ul.appendChild(li);
     firstThumb(p).then((u) => { if (u) li.firstElementChild.outerHTML = `<img src="${u}" alt="">`; });
   }
-  if (refreshPos && Date.now() - myPosAt > 30000) {
-    const p = await getPosOnce();
+  if (refreshPos && listPosReq) {
+    const req = listPosReq; listPosReq = null;
+    const p = await req;
     if (p) { myPos = p; myPosAt = Date.now(); if (route().name === 'list') renderList(false); }
-    else if (!myPos) $('#list-info').textContent = 'Poloha nedostupná – řazeno od nejnovějších';
-  }
+    else if (!myPos) $('#list-info').textContent = 'Poloha nedostupná – řazeno od nejnovějších. ' + geoErrText(lastPosErr);
+  } else if (!myPos) $('#list-info').textContent = 'Klepni na „Seznam“ dole pro seřazení podle vzdálenosti';
 }
+// iOS 26: o polohu žádat jen přímo při klepnutí (user gesture), jinak ji aplikace z plochy může odmítnout bez dotazu
+let listPosReq = null;
 
 /* ---------- DETAIL ---------- */
 let cur = null, dMap = null, dMarker = null, moving = false, isNew = false, manualPos = false;
@@ -571,7 +574,10 @@ async function onRoute() {
   if (r.name === 'detail') await renderDetail(r.id, r.fresh);
   checkReminder();
 }
-document.querySelectorAll('.tab[data-go]').forEach((b) => (b.onclick = () => go(b.dataset.go)));
+document.querySelectorAll('.tab[data-go]').forEach((b) => (b.onclick = () => {
+  if (b.dataset.go === 'list' && Date.now() - myPosAt > 30000) listPosReq = getPosOnce();
+  if (route().name === b.dataset.go) onRoute(); else go(b.dataset.go);
+}));
 document.querySelectorAll('#filter button').forEach((b) => (b.onclick = () => {
   filter = b.dataset.f;
   document.querySelectorAll('#filter button').forEach((x) => x.classList.toggle('on', x === b));
