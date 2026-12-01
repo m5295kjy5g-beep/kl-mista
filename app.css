@@ -120,3 +120,10 @@ li.dir-r .sw-l, li.dir-l .sw-r{opacity:.6} li.arm .sw-l, li.arm .sw-r{opacity:1}
   border:1px solid rgba(255,255,255,.6);color:#3a2a00;border-radius:18px}
 @media (prefers-color-scheme: dark){.banner{background:rgba(120,90,0,.6);color:#FFE58A;border-color:rgba(255,255,255,.18)}}
 .leaflet-control-attribution{background:var(--glass)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-radius:8px 0 0 0}
+
+/* čitelnost lišty nad světlou mapou (v1.0.8) */
+@media (prefers-color-scheme: dark){:root{--glass:rgba(24,20,30,.84)}}
+:root{--glass:rgba(250,247,253,.84)}
+@media (prefers-color-scheme: dark){:root{--glass:rgba(24,20,30,.84)}}
+.tab[data-go]{margin:8px 2px;border-radius:22px;color:var(--fg)}
+.tab[data-go].on{background:var(--accent);color:#fff}
