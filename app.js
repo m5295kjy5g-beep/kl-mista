@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const KL = [3.1478, 101.6953];
 const MAX_SIDE = 1600, THUMB_SIDE = 320, ACC_WARN = 30, BACKUP_DAYS = 7;
 const $ = (s) => document.querySelector(s);
@@ -16,15 +16,33 @@ function db() {
       ph.createIndex('pointId', 'pointId');
       d.createObjectStore('meta', { keyPath: 'key' });
     };
-    r.onsuccess = () => res(r.result);
-    r.onerror = () => rej(r.error);
+    r.onsuccess = () => {
+      const d = r.result;
+      d.onclose = () => { dbp = null; };
+      d.onversionchange = () => { d.close(); dbp = null; };
+      res(d);
+    };
+    r.onerror = () => { dbp = null; rej(r.error); };
+    r.onblocked = () => { dbp = null; rej(new Error('Databáze je blokovaná, zavři aplikaci a otevři ji znovu.')); };
   });
   return dbp;
 }
+// iOS Safari po návratu z fotoaparátu / z pozadí občas zavře spojení s DB → otevřít znovu a zopakovat
+async function withTx(stores, mode) {
+  for (let i = 0; i < 3; i++) {
+    try { return (await db()).transaction(stores, mode); }
+    catch (e) {
+      if (e && (e.name === 'InvalidStateError' || /clos/i.test(e.message || '')) && i < 2) {
+        try { (await dbp).close(); } catch (x) {}
+        dbp = null; continue;
+      }
+      throw e;
+    }
+  }
+}
 async function tx(stores, mode, fn) {
-  const d = await db();
+  const t = await withTx(stores, mode);
   return new Promise((res, rej) => {
-    const t = d.transaction(stores, mode);
     let out;
     t.oncomplete = () => res(out);
     t.onerror = () => rej(t.error);
@@ -33,8 +51,8 @@ async function tx(stores, mode, fn) {
   });
 }
 const reqP = (r) => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-async function getAll(store) { const d = await db(); return reqP(d.transaction(store).objectStore(store).getAll()); }
-async function getOne(store, key) { const d = await db(); return reqP(d.transaction(store).objectStore(store).get(key)); }
+async function getAll(store) { return reqP((await withTx(store, 'readonly')).objectStore(store).getAll()); }
+async function getOne(store, key) { return reqP((await withTx(store, 'readonly')).objectStore(store).get(key)); }
 const putPoint = (p) => tx(['points'], 'readwrite', (t) => { p.updatedAt = Date.now(); t.objectStore('points').put(p); });
 async function getMeta(k) { const r = await getOne('meta', k); return r ? r.value : null; }
 const setMeta = (k, v) => tx(['meta'], 'readwrite', (t) => t.objectStore('meta').put({ key: k, value: v }));
@@ -89,6 +107,20 @@ const geo = {
     }, (e) => { this.err = e; this.subs.forEach((fn) => fn()); },
     { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
   },
+  restart() {
+    const keep = this.best;
+    if (this.watchId != null) navigator.geolocation.clearWatch(this.watchId);
+    this.watchId = null;
+    this.start();
+    this.best = keep;
+    // záložní jednorázový dotaz – i přibližná poloha je lepší než žádná
+    const since = Date.now() - 5000;
+    getPosOnce(0).then((f) => {
+      if (f && f.t < since) f = null;
+      if (!f) { if (!this.best) { this.err = lastPosErr; this.subs.forEach((fn) => fn()); } return; }
+      if (!this.best || f.acc <= this.best.acc || f.t - this.best.t > 10000) { this.best = f; this.err = null; this.subs.forEach((fn) => fn()); }
+    });
+  },
   stop() {
     clearTimeout(this.timer);
     if (this.watchId != null) navigator.geolocation.clearWatch(this.watchId);
@@ -98,16 +130,26 @@ const geo = {
 };
 function geoErrText(e) {
   if (!e) return '';
-  if (e.code === 1) return 'Poloha není povolená. Povol ji: Nastavení › Soukromí › Polohové služby › Weby Safari › „Při používání“ + Přesná poloha.';
-  return 'GPS zatím neodpovídá, čekám…';
+  if (e.code === 1) return 'Poloha je pro tuto stránku zakázaná (kód 1). Nastavení › Aplikace › Safari › Poloha → „Zeptat se“ nebo „Povolit“, a Nastavení › Soukromí › Polohové služby › Weby Safari → „Při používání“. Pak aplikaci úplně zavři a otevři znovu.';
+  if (e.code === 2) return 'Poloha teď není dostupná (kód 2). Zkus to venku, čekám dál…';
+  if (e.code === 3) return 'GPS zatím neodpovídá (kód 3), čekám…';
+  return 'Chyba polohy: ' + (e.message || e.code);
 }
-function getPosOnce() {
+let lastPosErr = null;
+function getPosOnceRaw(opts) {
   return new Promise((res) => {
-    if (!navigator.geolocation) return res(null);
     navigator.geolocation.getCurrentPosition(
-      (p) => res({ lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy) }),
-      () => res(null), { enableHighAccuracy: true, maximumAge: 60000, timeout: 15000 });
+      (p) => res({ lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy), t: p.timestamp || Date.now() }),
+      (e) => { lastPosErr = e; res(null); }, opts);
   });
+}
+// nejdřív přesně, když to nejde, aspoň přibližně (Wi-Fi / síť)
+async function getPosOnce(maxAge = 30000) {
+  if (!navigator.geolocation) { lastPosErr = { code: 2, message: 'Prohlížeč nepodporuje polohu' }; return null; }
+  lastPosErr = null;
+  const p = await getPosOnceRaw({ enableHighAccuracy: true, maximumAge: maxAge, timeout: 12000 });
+  if (p || (lastPosErr && lastPosErr.code === 1)) return p;
+  return getPosOnceRaw({ enableHighAccuracy: false, maximumAge: maxAge ? 300000 : 0, timeout: 10000 });
 }
 
 /* ---------- pomocné ---------- */
@@ -148,7 +190,7 @@ async function locateMe() {
   $('#btn-locate').textContent = '…';
   const p = await getPosOnce();
   $('#btn-locate').textContent = '◎';
-  if (!p) { alert('Polohu se nepodařilo zjistit. Zkontroluj povolení polohy.'); return; }
+  if (!p) { alert('Polohu se nepodařilo zjistit. ' + geoErrText(lastPosErr)); return; }
   if (meMarker) { meMarker.remove(); meCircle.remove(); }
   meCircle = L.circle([p.lat, p.lng], { radius: p.acc, color: '#1971C2', weight: 1, fillOpacity: 0.12 }).addTo(map);
   meMarker = L.marker([p.lat, p.lng], { icon: L.divIcon({ className: '', html: '<div class="me-dot"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }), interactive: false }).addTo(map);
@@ -322,7 +364,7 @@ $('#btn-here').onclick = async () => {
   busy(true, 'Zjišťuji polohu…');
   const p = await getPosOnce();
   busy(false);
-  if (!p) { alert('Polohu se nepodařilo zjistit.'); return; }
+  if (!p) { alert('Polohu se nepodařilo zjistit. ' + geoErrText(lastPosErr)); return; }
   if (hasPos(cur) && !confirm(`Nahradit polohu bodu tvou aktuální polohou (±${p.acc} m)?`)) return;
   Object.assign(cur, { lat: p.lat, lng: p.lng, acc: p.acc, posSource: 'gps' });
   await putPoint(cur); renderDetailState(); placeDetailMarker(); renderMap();
@@ -364,7 +406,7 @@ $('#cam').onchange = async (e) => {
     const p = { id, createdAt: Date.now(), updatedAt: Date.now(), note: '', visited: false, visitedAt: null, photoIds: [ph.id],
       lat: b ? b.lat : null, lng: b ? b.lng : null, acc: b ? b.acc : null, posT: b ? b.t : 0, posSource: b ? 'gps' : null };
     await tx(['points', 'photos'], 'readwrite', (t) => { t.objectStore('photos').put(ph); t.objectStore('points').put(p); });
-    geo.start();
+    geo.restart();
     busy(false);
     askPersist();
     renderMap();
@@ -482,10 +524,10 @@ async function renderBackup() {
   const last = await getMeta('lastExport');
   $('#bk-last').textContent = last ? `Poslední záloha: ${fmtDate(last)}` : 'Zatím žádná záloha.';
   const pts = await getAll('points');
-  const d = await db();
   let bytes = 0, n = 0;
+  const pt = await withTx('photos', 'readonly');
   await new Promise((res) => {
-    const c = d.transaction('photos').objectStore('photos').openCursor();
+    const c = pt.objectStore('photos').openCursor();
     c.onsuccess = () => { const cur = c.result; if (!cur) return res(); bytes += cur.value.data.byteLength + cur.value.thumb.byteLength; n++; cur.continue(); };
     c.onerror = () => res();
   });
