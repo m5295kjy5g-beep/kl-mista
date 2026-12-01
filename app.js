@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.0.5';
+const VERSION = '1.0.6';
 const KL = [3.1478, 101.6953];
 const MAX_SIDE = 1600, THUMB_SIDE = 320, ACC_WARN = 30, BACKUP_DAYS = 7;
 const $ = (s) => document.querySelector(s);

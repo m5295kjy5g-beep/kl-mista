@@ -100,3 +100,23 @@ li.dir-r .sw-l, li.dir-l .sw-r{opacity:.6} li.arm .sw-l, li.arm .sw-r{opacity:1}
 .busy{position:fixed;z-index:4000;left:50%;top:40%;transform:translate(-50%,-50%);background:rgba(0,0,0,.8);color:#fff;padding:18px 26px;border-radius:14px;font-weight:700}
 .sheet-body{display:flex;flex-direction:column}
 .sheet-body.isnew #d-new{order:-3} .sheet-body.isnew #d-map{order:-2;height:260px}
+
+/* ---------- glass (jen prvky nad mapou) ---------- */
+:root{--tab-h:88px;--glass:rgba(255,255,255,.58);--glass-line:rgba(255,255,255,.75);--glass-shadow:0 8px 28px rgba(0,0,0,.22)}
+@media (prefers-color-scheme: dark){:root{--glass:rgba(28,28,30,.58);--glass-line:rgba(255,255,255,.16)}}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);
+  border:1px solid var(--glass-line);box-shadow:var(--glass-shadow)}
+.tabbar{left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));height:72px;padding-bottom:0;border-radius:30px;
+  background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);
+  border:1px solid var(--glass-line);box-shadow:var(--glass-shadow);border-top:1px solid var(--glass-line)}
+.tab{color:var(--fg);font-weight:700}
+.tab.on{color:var(--accent)}
+.tab.add{margin:6px;border-radius:24px;font-size:50px;box-shadow:0 4px 14px rgba(232,89,12,.45)}
+#view-map{bottom:0}
+.leaflet-bottom{bottom:calc(var(--tab-h) + env(safe-area-inset-bottom))}
+.map-btn{bottom:calc(var(--tab-h) + 14px + env(safe-area-inset-bottom));background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(180%);
+  backdrop-filter:blur(22px) saturate(180%);border:1px solid var(--glass-line);box-shadow:var(--glass-shadow);color:var(--fg)}
+.banner{background:rgba(255,214,0,.62);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);
+  border:1px solid rgba(255,255,255,.6);color:#3a2a00;border-radius:18px}
+@media (prefers-color-scheme: dark){.banner{background:rgba(120,90,0,.6);color:#FFE58A;border-color:rgba(255,255,255,.18)}}
+.leaflet-control-attribution{background:var(--glass)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-radius:8px 0 0 0}
